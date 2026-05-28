@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>臺灣遊蕩犬分析</title>
+    <!-- 引入 Leaflet 地圖樣式 -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root { --primary-orange: #d35400; --bg-color: #fdfaf7; }
+        body { font-family: "PingFang TC", "Microsoft JhengHei", sans-serif; line-height: 1.8; color: #2c3e50; max-width: 1000px; margin: 0 auto; padding: 40px 20px; background-color: var(--bg-color); }
+        header { text-align: center; margin-bottom: 50px; border-bottom: 4px solid var(--primary-orange); padding-bottom: 20px; }
+        h1 { color: var(--primary-orange); font-size: 2.5em; margin-bottom: 5px; }
+        .author { font-size: 1.2em; color: #7f8c8d; }
+        .content-box { background: #fff; padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); margin-bottom: 40px; }
+        h2 { border-left: 6px solid #e67e22; padding-left: 15px; color: #444; margin-bottom: 20px; }
+        
+        /* 地圖容器樣式 - 仿照來源三 */
+        #map { height: 600px; border-radius: 12px; border: 2px solid #ddd; box-shadow: 0 4px 10px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        
+        /* 自定義彈窗樣式 (仿照來源三) */
+        .leaflet-popup-content-wrapper { border-radius: 10px; border: 1px solid #e67e22; box-shadow: 0 4px 15px rgba(230, 126, 34, 0.3); }
+        .popup-title { font-weight: bold; color: #d35400; border-bottom: 1px solid #eee; margin-bottom: 8px; padding-bottom: 5px; display: flex; align-items: center; }
+        .popup-data { font-size: 0.95em; line-height: 1.6; }
+
+        .chart-wrapper { height: 600px; margin: 20px 0; }
+        .analysis-text { background: #fef5e7; padding: 20px; border-left: 4px solid #f39c12; font-size: 0.95em; color: #5d4037; }
+        .highlight { color: #e67e22; font-weight: bold; }
+        footer { text-align: center; font-size: 0.85em; color: #bdc3c7; margin-top: 60px; }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>臺灣遊蕩犬分析</h1>
+    <p class="author">作者：吳佩靜</p>
+</header>
+
+<section class="content-box">
+    <h2>前言</h2>
+    <p>
+        本網頁旨在呈現 113 年臺灣各縣市遊蕩犬的分佈現況，落實「尊重生命，保護動物」的核心理念。透過視覺化地圖與統計圖表，大眾能更直觀地理解資源分配與管理壓力的區域差異 [3]。本網頁資料來源為農業部「動物保護資訊網」公布之 113 年各縣市遊蕩犬估計數調查結果，並結合 112 年底的人口數據進行比例分析 [1, 2]。這份數據不僅揭示了現狀，更指引我們朝向人犬和諧共存的社會邁進。
+    </p>
+</section>
+
+<section class="content-box">
+    <h2>113年各縣市遊蕩犬分佈 (互動式底圖)</h2>
+    <p>下方地圖仿照專業動保資源分布圖設計，點擊圓形標記可顯示該區詳細統計數據 [4]。</p>
+    <div id="map"></div>
+    <div class="analysis-text">
+        <strong>關鍵數字分析：</strong>
+        根據 113 年調查，全國遊蕩犬總計為 <span class="highlight">141,584</span> 隻 [1, 2]。其中，**臺南市** 以 <span class="highlight">19,990</span> 隻位居榜首，其次為 **嘉義縣** 的 16,944 隻 [1]。中南部農業縣市的基數較大，與其地理開闊性及環境承載力密切相關。
+    </div>
+</section>
+
+<section class="content-box">
+    <h2>每百人遊蕩犬數排序 (密集度分析)</h2>
+    <div class="chart-wrapper">
+        <canvas id="ratioChart"></canvas>
+    </div>
+    <div class="analysis-text">
+        <strong>關鍵數字分析：</strong>
+        若考慮人口密度，**臺東縣** 每百人遊蕩犬數達 <span class="highlight">4.04</span> 隻，居全國最高，嘉義縣 3.50 隻次之 [2]。對比 **臺北市** 僅 0.08 隻的數據，反映出資源豐富的都會區與偏鄉在動保議題上面臨完全不同的挑戰 [2]。
+    </div>
+</section>
+
+<footer>
+    資料來源：農業部動物保護資訊網 | 地址：10014 臺北市中正區南海路 37 號 [3]
+</footer>
+
+<script>
+    // 整合來源資料 [1] 與 [2]
+    const locations = [
+        { name: "臺南市", count: 19990, ratio: 1.07, lat: 23.00, lng: 120.20 },
+        { name: "嘉義縣", count: 16944, ratio: 3.50, lat: 23.45, lng: 120.30 },
+        { name: "高雄市", count: 10200, ratio: 0.37, lat: 22.62, lng: 120.31 },
+        { name: "屏東縣", count: 10024, ratio: 1.26, lat: 22.67, lng: 120.48 },
+        { name: "新北市", count: 9982, ratio: 0.25, lat: 25.01, lng: 121.46 },
+        { name: "南投縣", count: 9644, ratio: 2.02, lat: 23.91, lng: 120.68 },
+        { name: "彰化縣", count: 9313, ratio: 0.75, lat: 24.08, lng: 120.54 },
+        { name: "臺東縣", count: 8551, ratio: 4.04, lat: 22.75, lng: 121.15 },
+        { name: "臺中市", count: 8542, ratio: 0.30, lat: 24.14, lng: 120.67 },
+        { name: "桃園市", count: 7893, ratio: 0.34, lat: 24.99, lng: 121.30 },
+        { name: "苗栗縣", count: 7403, ratio: 1.38, lat: 24.56, lng: 120.82 },
+        { name: "花蓮縣", count: 6983, ratio: 2.20, lat: 23.97, lng: 121.60 },
+        { name: "雲林縣", count: 4934, ratio: 0.75, lat: 23.70, lng: 120.43 },
+        { name: "基隆市", count: 3112, ratio: 0.86, lat: 25.12, lng: 121.73 },
+        { name: "新竹縣", count: 2396, ratio: 0.41, lat: 24.83, lng: 121.01 },
+        { name: "臺北市", count: 1908, ratio: 0.08, lat: 25.03, lng: 121.56 },
+        { name: "宜蘭縣", count: 1630, ratio: 0.36, lat: 24.75, lng: 121.75 },
+        { name: "嘉義市", count: 906, ratio: 0.34, lat: 23.48, lng: 120.44 },
+        { name: "澎湖縣", count: 520, ratio: 0.48, lat: 23.57, lng: 119.57 },
+        { name: "新竹市", count: 516, ratio: 0.11, lat: 24.81, lng: 120.96 },
+        { name: "金門縣", count: 167, ratio: 0.12, lat: 24.44, lng: 118.37 },
+        { name: "連江縣", count: 26, ratio: 0.19, lat: 26.15, lng: 119.92 }
+    ];
+
+    // 初始化地圖 (Leaflet)
+    const map = L.map('map').setView([23.6, 121.0], 7);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap'
+    }).addTo(map);
+
+    // 顏色與比例尺邏輯
+    const getColor = (count) => {
+        return count > 15000 ? '#d35400' : 
+               count > 8000  ? '#e67e22' : 
+               count > 3000  ? '#f39c12' : '#f1c40f';
+    };
+
+    // 在地圖上加入圓形標記
+    locations.forEach(city => {
+        const circle = L.circleMarker([city.lat, city.lng], {
+            radius: Math.sqrt(city.count) / 4 + 5,
+            fillColor: getColor(city.count),
+            color: "#fff",
+            weight: 2,
+            opacity: 1,
+            fillOpacity: 0.8
+        }).addTo(map);
+
+        // 綁定氣泡彈窗 (仿來源三)
+        circle.bindPopup(`
+            <div class="popup-title">🐶 ${city.name} 遊蕩犬統計</div>
+            <div class="popup-data">
+                遊蕩犬數量：<b>${city.count.toLocaleString()}</b> 隻<br>
+                每百人比率：<b>${city.ratio}</b><br>
+                <small>數據年份：113年</small>
+            </div>
+        `);
+    });
+
+    // 初始化橫條圖 (排序依據來源 [1])
+    const sortedData = [...locations].sort((a, b) => b.ratio - a.ratio);
+    const ctx = document.getElementById('ratioChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: sortedData.map(d => d.name),
+            datasets: [{
+                label: '每百人遊蕩犬數',
+                data: sortedData.map(d => d.ratio),
+                backgroundColor: sortedData.map(d => getColor(d.count)),
+                borderWidth: 1
+            }]
+        },
+        options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } }
+        }
+    });
+</script>
+
+</body>
+</html>
